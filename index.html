@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Lexicon Lab — Luyện Từ Vựng IN HOA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #F7F3EA;
+    --paper-2: #EFE8D8;
+    --ink: #211D16;
+    --ink-soft: #5B5546;
+    --rule: #D9D0B8;
+    --card: #FFFDF7;
+
+    --noun: #C77D2E;      /* danh từ — amber/rust ink stamp */
+    --noun-soft: #F3E1C4;
+    --verb: #2E6F6B;      /* động từ — deep teal */
+    --verb-soft: #D9EAE6;
+    --adj: #7C4A9E;       /* tính từ — plum */
+    --adj-soft: #E9DCF2;
+    --adv: #B5423F;       /* trạng từ — brick red */
+    --adv-soft: #F3DAD7;
+
+    --good: #2F7A45;
+    --good-soft: #DCEEDF;
+    --bad: #B23A2E;
+    --bad-soft: #F5DDD8;
+
+    --shadow: 0 1px 0 rgba(33,29,22,0.06), 0 10px 24px -12px rgba(33,29,22,0.35);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(199,125,46,0.06), transparent 40%),
+      radial-gradient(circle at 88% 85%, rgba(46,111,107,0.07), transparent 45%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Space Grotesk', sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px 16px;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  /* faint index-card ruled lines texture on the page */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image: repeating-linear-gradient(
+      to bottom, transparent 0 38px, var(--rule) 38px 39px
+    );
+    opacity:.35;
+    pointer-events:none;
+    mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
+  }
+
+  .stage{
+    position:relative;
+    width:100%;
+    max-width:620px;
+  }
+
+  .app-eyebrow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    justify-content:center;
+    margin-bottom:14px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .app-eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--noun);}
+
+  /* ===== Index card ===== */
+  .card{
+    position:relative;
+    background:var(--card);
+    border-radius:14px;
+    box-shadow:var(--shadow);
+    border:1px solid rgba(33,29,22,0.08);
+    overflow:hidden;
+  }
+  .card::after{ /* punch holes, dictionary-card feel */
+    content:"";
+    position:absolute; left:0; top:0; bottom:0; width:26px;
+    background-image: radial-gradient(circle, rgba(33,29,22,0.10) 3.5px, transparent 3.6px);
+    background-size: 26px 34px;
+    background-position: 13px 20px;
+    background-repeat: repeat-y;
+    border-right:1px dashed var(--rule);
+  }
+  .card-inner{
+    padding: 30px 26px 26px 46px;
+  }
+
+  /* ============ SCREENS ============ */
+  .screen{display:none;}
+  .screen.active{display:block; animation: fadeUp .45s ease both;}
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---- Start screen ---- */
+  .brand{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(30px, 6vw, 40px);
+    line-height:1.05;
+    letter-spacing:-0.01em;
+    margin:0 0 6px;
+  }
+  .brand em{
+    font-style:normal;
+    color:var(--verb);
+    position:relative;
+  }
+  .tagline{
+    color:var(--ink-soft);
+    font-size:15px;
+    margin:0 0 22px;
+    max-width:46ch;
+  }
+
+  .pos-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:0 0 24px;
+  }
+  .pos-chip{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    padding:5px 10px 5px 8px;
+    border-radius:999px;
+    background:var(--n-soft);
+  }
+  .pos-chip .sw{width:9px;height:9px;border-radius:2px;}
+  .pos-chip.n{background:var(--noun-soft); color:#7A4E1B;}
+  .pos-chip.n .sw{background:var(--noun);}
+  .pos-chip.v{background:var(--verb-soft); color:#1D4B48;}
+  .pos-chip.v .sw{background:var(--verb);}
+  .pos-chip.adj{background:var(--adj-soft); color:#563170;}
+  .pos-chip.adj .sw{background:var(--adj);}
+  .pos-chip.adv{background:var(--adv-soft); color:#7C2C27;}
+  .pos-chip.adv .sw{background:var(--adv);}
+
+  .field-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color:var(--ink-soft);
+    margin:0 0 10px;
+  }
+  .opt-row{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:8px;
+    margin-bottom:22px;
+  }
+  .opt-btn{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:10px 6px;
+    border-radius:9px;
+    border:1.5px solid var(--rule);
+    background:var(--paper);
+    color:var(--ink);
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .opt-btn:hover{border-color:var(--verb); transform:translateY(-1px);}
+  .opt-btn.selected{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:var(--paper);
+  }
+
+  .stat-row{
+    display:flex; gap:18px;
+    margin:0 0 24px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .stat-row b{color:var(--ink); font-size:15px; font-family:'Space Grotesk',sans-serif; display:block;}
+
+  .start-btn{
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:10px;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:16px;
+    letter-spacing:.01em;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    transition: transform .15s ease, box-shadow .15s ease;
+    box-shadow: 0 6px 0 #0000, 0 4px 14px -4px rgba(33,29,22,.4);
+  }
+  .start-btn:hover{ transform:translateY(-2px); }
+  .start-btn:active{ transform:translateY(0); }
+  .start-btn svg{width:18px;height:18px;}
+
+  /* ---- Game screen ---- */
+  .game-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .progress-wrap{flex:1;}
+  .progress-meta{
+    display:flex; justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .progress-track{
+    height:6px; border-radius:99px;
+    background:var(--paper-2);
+    overflow:hidden;
+    border:1px solid var(--rule);
+  }
+  .progress-fill{
+    height:100%;
+    width:0%;
+    background: linear-gradient(90deg, var(--verb), var(--noun));
+    border-radius:99px;
+    transition: width .4s ease;
+  }
+  .hud{
+    display:flex; gap:10px; align-items:center;
+    font-family:'JetBrains Mono', monospace;
+  }
+  .hud .pill{
+    display:flex; align-items:center; gap:5px;
+    background:var(--paper-2);
+    border:1px solid var(--rule);
+    border-radius:999px;
+    padding:5px 10px;
+    font-size:12.5px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .hud .pill.streak{color:var(--adv);}
+  .hud .pill svg{width:13px;height:13px;}
+
+  .qtype-tag{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; text-transform:uppercase; letter-spacing:.08em;
+    padding:5px 10px;
+    border-radius:999px;
+    margin-bottom:16px;
+  }
+  .qtype-tag.meaning{background:var(--noun-soft); color:#7A4E1B;}
+  .qtype-tag.pos{background:var(--adj-soft); color:#563170;}
+  .qtype-tag.word{background:var(--verb-soft); color:#1D4B48;}
+  .qtype-tag.tf{background:var(--adv-soft); color:#7C2C27;}
+
+  .question-word{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(30px, 7vw, 42px);
+    line-height:1.05;
+    letter-spacing:-0.01em;
+    margin:0 0 6px;
+    word-break:break-word;
+  }
+  .question-prompt{
+    font-size:14.5px;
+    color:var(--ink-soft);
+    margin:0 0 22px;
+  }
+  .question-meaning-box{
+    font-family:'Fraunces', serif;
+    font-size:clamp(21px, 4.6vw, 27px);
+    font-weight:600;
+    line-height:1.3;
+    background:var(--paper-2);
+    border-left:4px solid var(--noun);
+    padding:14px 16px;
+    border-radius:0 8px 8px 0;
+    margin:0 0 22px;
+  }
+  .tf-statement{
+    font-size:16px;
+    line-height:1.5;
+    padding:14px 16px;
+    background:var(--paper-2);
+    border-radius:8px;
+    margin-bottom:22px;
+  }
+  .tf-statement b{font-family:'Fraunces',serif; font-size:19px;}
+
+  .answers{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .answers.single-col{grid-template-columns:1fr;}
+  .answers.tf{grid-template-columns:1fr 1fr;}
+
+  .ans-btn{
+    text-align:left;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:14.5px;
+    font-weight:500;
+    line-height:1.35;
+    padding:14px 14px;
+    border-radius:10px;
+    border:1.5px solid var(--rule);
+    background:var(--paper);
+    color:var(--ink);
+    cursor:pointer;
+    transition: all .12s ease;
+    position:relative;
+    display:flex; align-items:center; gap:10px;
+  }
+  .ans-btn .ans-letter{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    font-weight:700;
+    width:20px; height:20px; border-radius:5px;
+    background:var(--paper-2);
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+    color:var(--ink-soft);
+  }
+  .ans-btn:hover:not(:disabled){ border-color:var(--ink); transform:translateY(-1px); }
+  .ans-btn:disabled{cursor:default;}
+  .ans-btn.correct{
+    background:var(--good-soft); border-color:var(--good); color:#1E4E2C;
+    animation: pop .3s ease;
+  }
+  .ans-btn.correct .ans-letter{background:var(--good); color:#fff;}
+  .ans-btn.wrong{
+    background:var(--bad-soft); border-color:var(--bad); color:#7A2019;
+    animation: shake .4s ease;
+  }
+  .ans-btn.wrong .ans-letter{background:var(--bad); color:#fff;}
+  .ans-btn.dim{opacity:.45;}
+
+  @keyframes pop{ 0%{transform:scale(1);} 40%{transform:scale(1.03);} 100%{transform:scale(1);} }
+  @keyframes shake{
+    10%,90%{transform:translateX(-1px);}
+    20%,80%{transform:translateX(2px);}
+    30%,50%,70%{transform:translateX(-4px);}
+    40%,60%{transform:translateX(4px);}
+  }
+
+  .feedback-banner{
+    display:flex; align-items:center; gap:10px;
+    margin-top:18px;
+    padding:12px 14px;
+    border-radius:10px;
+    font-size:13.5px;
+    font-weight:600;
+    opacity:0; transform:translateY(6px);
+    transition: all .25s ease;
+    pointer-events:none;
+  }
+  .feedback-banner.show{opacity:1; transform:translateY(0);}
+  .feedback-banner.good{background:var(--good-soft); color:#1E4E2C;}
+  .feedback-banner.bad{background:var(--bad-soft); color:#7A2019;}
+  .feedback-banner svg{width:18px;height:18px;flex-shrink:0;}
+  .feedback-banner .fb-meaning{font-weight:400; opacity:.85;}
+
+  .next-btn{
+    margin-top:16px;
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:9px;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:14.5px;
+    cursor:pointer;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .2s ease, transform .15s ease;
+  }
+  .next-btn.show{opacity:1; pointer-events:auto;}
+  .next-btn:hover{transform:translateY(-1px);}
+
+  /* ---- Result screen ---- */
+  .result-head{
+    display:flex; align-items:center; gap:18px;
+    margin-bottom:20px;
+  }
+  .score-ring{
+    width:92px; height:92px;
+    border-radius:50%;
+    flex-shrink:0;
+    background: conic-gradient(var(--verb) calc(var(--pct,0) * 1%), var(--paper-2) 0);
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+  }
+  .score-ring::before{
+    content:""; position:absolute; inset:8px; border-radius:50%; background:var(--card);
+  }
+  .score-ring span{
+    position:relative;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:18px;
+  }
+  .result-title{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:24px;
+    margin:0 0 4px;
+  }
+  .result-sub{color:var(--ink-soft); font-size:13.5px; margin:0;}
+
+  .result-stats{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+    margin-bottom:22px;
+  }
+  .rs-box{
+    background:var(--paper-2);
+    border-radius:9px;
+    padding:12px 10px;
+    text-align:center;
+  }
+  .rs-box b{
+    display:block;
+    font-family:'Fraunces', serif;
+    font-size:22px;
+    line-height:1.1;
+  }
+  .rs-box span{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+  }
+
+  .review-title{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; text-transform:uppercase; letter-spacing:.1em;
+    color:var(--ink-soft);
+    margin:0 0 10px;
+  }
+  .review-list{
+    max-height:220px;
+    overflow-y:auto;
+    display:flex; flex-direction:column; gap:8px;
+    margin-bottom:20px;
+    padding-right:4px;
+  }
+  .review-item{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:10px;
+    background:var(--bad-soft);
+    border-radius:8px;
+    padding:10px 12px;
+    font-size:13px;
+  }
+  .review-item .rw{font-family:'Fraunces',serif; font-weight:700; font-size:15px;}
+  .review-item .rm{color:var(--ink-soft); font-size:12.5px; margin-top:2px;}
+  .review-item .rp{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; text-transform:uppercase;
+    padding:3px 7px; border-radius:99px; white-space:nowrap; flex-shrink:0;
+  }
+  .review-empty{
+    text-align:center; padding:22px 10px; color:var(--ink-soft); font-size:13.5px;
+  }
+
+  .result-actions{display:flex; gap:10px;}
+  .result-actions button{
+    flex:1;
+    padding:13px;
+    border-radius:9px;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    transition: transform .15s ease;
+  }
+  .result-actions button:hover{transform:translateY(-1px);}
+  .btn-primary{ background:var(--ink); color:var(--paper); border:none; }
+  .btn-ghost{ background:transparent; color:var(--ink); border:1.5px solid var(--rule); }
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--rule); border-radius:99px;}
+
+  @media (max-width:480px){
+    .card-inner{padding:24px 18px 22px 38px;}
+    .answers, .opt-row{grid-template-columns:1fr 1fr;}
+    .result-stats{grid-template-columns:repeat(3,1fr);}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="app-eyebrow"><span class="dot"></span> LEXICON LAB &middot; WORD-FORM DRILL</div>
+
+  <div class="card">
+    <div class="card-inner">
+
+      <!-- ============ START SCREEN ============ -->
+      <section class="screen active" id="screen-start">
+        <h1 class="brand">Luyện từ <em>IN HOA</em></h1>
+        <p class="tagline">Ôn nghĩa và từ loại của các từ trong bài word-form. Mỗi lượt chơi trộn ngẫu nhiên nhiều dạng câu hỏi khác nhau.</p>
+
+        <div class="pos-legend">
+          <span class="pos-chip n"><span class="sw"></span>Danh từ</span>
+          <span class="pos-chip v"><span class="sw"></span>Động từ</span>
+          <span class="pos-chip adj"><span class="sw"></span>Tính từ</span>
+          <span class="pos-chip adv"><span class="sw"></span>Trạng từ</span>
+        </div>
+
+        <p class="field-label">Số câu hỏi</p>
+        <div class="opt-row" id="count-options">
+          <button class="opt-btn" data-count="10">10</button>
+          <button class="opt-btn selected" data-count="15">15</button>
+          <button class="opt-btn" data-count="20">20</button>
+          <button class="opt-btn" data-count="30">30</button>
+        </div>
+
+        <div class="stat-row">
+          <div><b id="bank-size">0</b>từ trong ngân hàng</div>
+          <div><b>4</b>dạng câu hỏi</div>
+          <div><b id="best-score">—</b>điểm cao nhất</div>
+        </div>
+
+        <button class="start-btn" id="btn-start">
+          Bắt đầu
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+      </section>
+
+      <!-- ============ GAME SCREEN ============ -->
+      <section class="screen" id="screen-game">
+        <div class="game-top">
+          <div class="progress-wrap">
+            <div class="progress-meta"><span id="q-index">Câu 1/15</span><span id="q-score-mini">0 điểm</span></div>
+            <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+          </div>
+          <div class="hud">
+            <div class="pill streak">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-.3 3.5-2 5-4 7.5-1.6 2-2 3.7-2 5.3A6 6 0 0012 21a6 6 0 006-6.2c0-2-.9-3.3-2-4.3.2 1.6-.3 2.6-1 3-.1-2.2-1-3.7-2.3-5.1C11.8 6.7 12.3 4.5 12 2z"/></svg>
+              <span id="streak-count">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="qtype-tag" class="qtype-tag meaning">Nghĩa của từ</div>
+
+        <div id="question-area"></div>
+
+        <div class="answers" id="answers"></div>
+
+        <div class="feedback-banner" id="feedback-banner"></div>
+        <button class="next-btn" id="btn-next">Câu tiếp theo →</button>
+      </section>
+
+      <!-- ============ RESULT SCREEN ============ -->
+      <section class="screen" id="screen-result">
+        <div class="result-head">
+          <div class="score-ring" id="score-ring" style="--pct:0"><span id="score-pct">0%</span></div>
+          <div>
+            <p class="result-title" id="result-title">Hoàn thành!</p>
+            <p class="result-sub" id="result-sub">Xem lại kết quả bên dưới.</p>
+          </div>
+        </div>
+
+        <div class="result-stats">
+          <div class="rs-box"><b id="rs-correct">0</b><span>Đúng</span></div>
+          <div class="rs-box"><b id="rs-wrong">0</b><span>Sai</span></div>
+          <div class="rs-box"><b id="rs-streak">0</b><span>Chuỗi cao nhất</span></div>
+        </div>
+
+        <p class="review-title">Từ cần ôn lại</p>
+        <div class="review-list" id="review-list"></div>
+
+        <div class="result-actions">
+          <button class="btn-ghost" id="btn-restart-menu">Đổi số câu</button>
+          <button class="btn-primary" id="btn-play-again">Chơi lại</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ DATA ============ */
+const WORD_BANK = [{"w":"CRITICAL","m":"phản biện, phê phán (critical thinking: tư duy phản biện)","p":"tính từ","c":["adj"]},{"w":"INTERACTIVE","m":"tương tác","p":"tính từ","c":["adj"]},{"w":"SUSTAINABLE","m":"bền vững","p":"tính từ","c":["adj"]},{"w":"SUPPORT","m":"sự ủng hộ, hỗ trợ","p":"danh từ","c":["n"]},{"w":"COMMUNICATION","m":"giao tiếp, truyền thông","p":"danh từ","c":["n"]},{"w":"SUCCESSFUL","m":"thành công","p":"tính từ","c":["adj"]},{"w":"RESPECT","m":"sự tôn trọng","p":"danh từ","c":["n"]},{"w":"ADVICE","m":"lời khuyên","p":"danh từ","c":["n"]},{"w":"TIRELESSLY","m":"không mệt mỏi","p":"trạng từ","c":["adv"]},{"w":"CONVENIENT","m":"thuận tiện","p":"tính từ","c":["adj"]},{"w":"ENGINEERS","m":"kỹ sư","p":"danh từ (số nhiều)","c":["n"]},{"w":"ATTENTIVELY","m":"một cách chăm chú","p":"trạng từ","c":["adv"]},{"w":"LOGICAL","m":"hợp lý, logic","p":"tính từ","c":["adj"]},{"w":"EFFECTS","m":"tác động, ảnh hưởng","p":"danh từ (số nhiều)","c":["n"]},{"w":"CAREFULLY","m":"cẩn thận","p":"trạng từ","c":["adv"]},{"w":"APPLAUSE","m":"tràng vỗ tay","p":"danh từ","c":["n"]},{"w":"HISTORICAL","m":"thuộc lịch sử","p":"tính từ","c":["adj"]},{"w":"IRRESPONSIBLE","m":"vô trách nhiệm","p":"tính từ","c":["adj"]},{"w":"CREATIVE","m":"sáng tạo","p":"tính từ","c":["adj"]},{"w":"ATTRACTIVE","m":"hấp dẫn","p":"tính từ","c":["adj"]},{"w":"LEADERSHIP","m":"khả năng lãnh đạo","p":"danh từ","c":["n"]},{"w":"ARCHITECTURE","m":"kiến trúc","p":"danh từ","c":["n"]},{"w":"ENVIRONMENTAL","m":"thuộc môi trường","p":"tính từ","c":["adj"]},{"w":"CONFIDENCE","m":"sự tự tin","p":"danh từ","c":["n"]},{"w":"EXCITEMENT","m":"sự phấn khích","p":"danh từ","c":["n"]},{"w":"DISTANCE","m":"khoảng cách, từ xa","p":"danh từ","c":["n"]},{"w":"DESCRIPTION","m":"sự mô tả","p":"danh từ","c":["n"]},{"w":"OFFENSIVE","m":"xúc phạm, gây khó chịu","p":"tính từ","c":["adj"]},{"w":"ACHIEVEMENTS","m":"những thành tựu","p":"danh từ (số nhiều)","c":["n"]},{"w":"EFFECTIVENESS","m":"hiệu quả","p":"danh từ","c":["n"]},{"w":"VARIETY","m":"sự đa dạng","p":"danh từ","c":["n"]},{"w":"INDEPENDENT","m":"độc lập","p":"tính từ","c":["adj"]},{"w":"DIVERSITY","m":"sự đa dạng","p":"danh từ","c":["n"]},{"w":"BRAVERY","m":"lòng dũng cảm","p":"danh từ","c":["n"]},{"w":"ORGANIZATIONAL","m":"thuộc tổ chức","p":"tính từ","c":["adj"]},{"w":"ECOLOGICAL","m":"thuộc sinh thái","p":"tính từ","c":["adj"]},{"w":"PARTICIPATION","m":"sự tham gia","p":"danh từ","c":["n"]},{"w":"POLLUTION","m":"sự ô nhiễm","p":"danh từ","c":["n"]},{"w":"HOSPITALITY","m":"lòng hiếu khách","p":"danh từ","c":["n"]},{"w":"KNOWLEDGE","m":"kiến thức","p":"danh từ","c":["n"]},{"w":"VICTORY","m":"chiến thắng","p":"danh từ","c":["n"]},{"w":"VALUABLE","m":"có giá trị","p":"tính từ","c":["adj"]},{"w":"ACCURACY","m":"độ chính xác","p":"danh từ","c":["n"]},{"w":"PRACTICAL","m":"thực tế","p":"tính từ","c":["adj"]},{"w":"UNDERSTANDING","m":"sự hiểu biết","p":"danh từ","c":["n"]},{"w":"EDUCATIONAL","m":"thuộc giáo dục","p":"tính từ","c":["adj"]},{"w":"IMPROVEMENTS","m":"sự cải tiến","p":"danh từ (số nhiều)","c":["n"]},{"w":"GENEROUS","m":"hào phóng, rộng lượng","p":"tính từ","c":["adj"]},{"w":"CREATIVELY","m":"một cách sáng tạo","p":"trạng từ","c":["adv"]},{"w":"ACCESSIBILITY","m":"khả năng tiếp cận","p":"danh từ","c":["n"]},{"w":"INACCURATE","m":"không chính xác","p":"tính từ","c":["adj"]},{"w":"INNOVATIVE","m":"đổi mới, sáng tạo","p":"tính từ","c":["adj"]},{"w":"RESTORATION","m":"sự phục hồi, trùng tu","p":"danh từ","c":["n"]},{"w":"PERFORMANCE","m":"buổi biểu diễn, thành tích","p":"danh từ","c":["n"]},{"w":"DEVOTION","m":"sự tận tụy, tận tâm","p":"danh từ","c":["n"]},{"w":"HARMFUL","m":"có hại","p":"tính từ","c":["adj"]},{"w":"COMPETITIVE","m":"cạnh tranh","p":"tính từ","c":["adj"]},{"w":"COLLABORATIVELY","m":"một cách hợp tác","p":"trạng từ","c":["adv"]},{"w":"SELF-DISCIPLINE","m":"tính tự giác, tự kỷ luật","p":"danh từ","c":["n"]},{"w":"FLEXIBILITY","m":"sự linh hoạt","p":"danh từ","c":["n"]},{"w":"IDENTITY","m":"bản sắc, danh tính","p":"danh từ","c":["n"]},{"w":"RESOURCEFULNESS","m":"sự tháo vát","p":"danh từ","c":["n"]},{"w":"EARLY","m":"sớm","p":"tính từ/trạng từ","c":["adj","adv"]},{"w":"INFORMATIVE","m":"cung cấp nhiều thông tin","p":"tính từ","c":["adj"]},{"w":"AWARENESS","m":"nhận thức","p":"danh từ","c":["n"]},{"w":"EFFICIENT","m":"hiệu quả, có năng suất","p":"tính từ","c":["adj"]},{"w":"DESTRUCTION","m":"sự phá hủy","p":"danh từ","c":["n"]},{"w":"ANALYTICAL","m":"có tính phân tích","p":"tính từ","c":["adj"]},{"w":"DEVELOPMENT","m":"sự phát triển","p":"danh từ","c":["n"]},{"w":"PERSUASIVE","m":"có sức thuyết phục","p":"tính từ","c":["adj"]},{"w":"PRESERVATION","m":"sự bảo tồn, gìn giữ","p":"danh từ","c":["n"]},{"w":"BREAKTHROUGH","m":"bước đột phá","p":"danh từ","c":["n"]},{"w":"CAUTIOUS","m":"thận trọng","p":"tính từ","c":["adj"]},{"w":"ASSISTANCE","m":"sự giúp đỡ","p":"danh từ","c":["n"]},{"w":"ORIGINS","m":"nguồn gốc","p":"danh từ (số nhiều)","c":["n"]},{"w":"ORIGINALITY","m":"tính độc đáo","p":"danh từ","c":["n"]},{"w":"ENVIRONMENTALLY","m":"về mặt môi trường","p":"trạng từ","c":["adv"]},{"w":"FRIENDLY","m":"thân thiện","p":"tính từ","c":["adj"]},{"w":"DISCOVERY","m":"sự khám phá","p":"danh từ","c":["n"]},{"w":"MISUNDERSTANDINGS","m":"sự hiểu lầm","p":"danh từ (số nhiều)","c":["n"]},{"w":"RESPONSIBLE","m":"có trách nhiệm","p":"tính từ","c":["adj"]},{"w":"DETERMINATION","m":"sự quyết tâm","p":"danh từ","c":["n"]},{"w":"ATTRACTIVENESS","m":"sức hấp dẫn","p":"danh từ","c":["n"]},{"w":"MODERNIZATION","m":"sự hiện đại hóa","p":"danh từ","c":["n"]},{"w":"GROWTH","m":"sự tăng trưởng","p":"danh từ","c":["n"]},{"w":"MATURITY","m":"sự trưởng thành, chín chắn","p":"danh từ","c":["n"]},{"w":"COMPARATIVE","m":"so sánh","p":"tính từ","c":["adj"]},{"w":"COOPERATION","m":"sự hợp tác","p":"danh từ","c":["n"]},{"w":"UNLIMITED","m":"không giới hạn","p":"tính từ","c":["adj"]},{"w":"REMARKABLE","m":"đáng chú ý, đáng kể","p":"tính từ","c":["adj"]},{"w":"ACTIVENESS","m":"tính tích cực, năng nổ","p":"danh từ","c":["n"]},{"w":"COLLECTIVE","m":"tập thể, chung","p":"tính từ","c":["adj"]},{"w":"LITERACY","m":"khả năng đọc viết","p":"danh từ","c":["n"]},{"w":"INVESTMENT","m":"sự đầu tư","p":"danh từ","c":["n"]},{"w":"PROSPERITY","m":"sự thịnh vượng","p":"danh từ","c":["n"]},{"w":"IMPOSSIBLE","m":"không thể","p":"tính từ","c":["adj"]},{"w":"UNKIND","m":"không tốt bụng","p":"tính từ","c":["adj"]},{"w":"NAMED","m":"được đặt tên","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"FAMOUS","m":"nổi tiếng","p":"tính từ","c":["adj"]},{"w":"ADVERTISEMENT","m":"quảng cáo (mẩu tin)","p":"danh từ","c":["n"]},{"w":"FREE","m":"miễn phí, tự do","p":"tính từ","c":["adj"]},{"w":"LONGER","m":"dài hơn","p":"tính từ (so sánh hơn)","c":["adj"]},{"w":"VIEWERS","m":"khán giả (truyền hình)","p":"danh từ (số nhiều)","c":["n"]},{"w":"INFORMATION","m":"thông tin","p":"danh từ","c":["n"]},{"w":"CRY","m":"khóc","p":"động từ","c":["v"]},{"w":"BEAUTIFUL","m":"đẹp","p":"tính từ","c":["adj"]},{"w":"DESIGNERS","m":"các nhà thiết kế","p":"danh từ (số nhiều)","c":["n"]},{"w":"EXAMINER","m":"giám khảo","p":"danh từ","c":["n"]},{"w":"ATTEND","m":"tham dự","p":"động từ","c":["v"]},{"w":"REPUTATION","m":"danh tiếng","p":"danh từ","c":["n"]},{"w":"CULTURAL","m":"thuộc văn hóa","p":"tính từ","c":["adj"]},{"w":"IMPROVE","m":"cải thiện","p":"động từ","c":["v"]},{"w":"ADVERTISE","m":"quảng cáo","p":"động từ","c":["v"]},{"w":"EDITOR","m":"biên tập viên","p":"danh từ","c":["n"]},{"w":"AVAILABLE","m":"có sẵn","p":"tính từ","c":["adj"]},{"w":"EXACTLY","m":"chính xác","p":"trạng từ","c":["adv"]},{"w":"COLLECTOR","m":"người sưu tầm","p":"danh từ","c":["n"]},{"w":"COLLECTION","m":"bộ sưu tập","p":"danh từ","c":["n"]},{"w":"EQUIPMENT","m":"thiết bị","p":"danh từ","c":["n"]},{"w":"INVITED","m":"đã mời","p":"động từ (quá khứ)","c":["v"]},{"w":"INTERESTING","m":"thú vị","p":"tính từ","c":["adj"]},{"w":"INTERESTED","m":"quan tâm, thích thú","p":"tính từ","c":["adj"]},{"w":"ENJOYABLE","m":"thú vị, dễ chịu","p":"tính từ","c":["adj"]},{"w":"BEAUTIFULLY","m":"một cách đẹp đẽ","p":"trạng từ","c":["adv"]},{"w":"CARELESSLY","m":"một cách bất cẩn","p":"trạng từ","c":["adv"]},{"w":"RELAX","m":"thư giãn","p":"động từ","c":["v"]},{"w":"PARK","m":"đỗ xe","p":"động từ","c":["v"]},{"w":"APPEARANCE","m":"vẻ ngoài, sự xuất hiện","p":"danh từ","c":["n"]},{"w":"FASHIONABLE","m":"hợp thời trang","p":"tính từ","c":["adj"]},{"w":"INSPIRATION","m":"nguồn cảm hứng","p":"danh từ","c":["n"]},{"w":"COLORFUL","m":"sặc sỡ","p":"tính từ","c":["adj"]},{"w":"INVITATION","m":"lời mời","p":"danh từ","c":["n"]},{"w":"DELIVERY","m":"sự giao hàng","p":"danh từ","c":["n"]},{"w":"UNSUCCESSFUL","m":"không thành công","p":"tính từ","c":["adj"]},{"w":"REASONABLE","m":"hợp lý","p":"tính từ","c":["adj"]},{"w":"CENTRAL","m":"trung tâm","p":"tính từ","c":["adj"]},{"w":"FOREIGNERS","m":"người nước ngoài","p":"danh từ (số nhiều)","c":["n"]},{"w":"IMPRESSED","m":"bị gây ấn tượng","p":"tính từ","c":["adj"]},{"w":"IMPRESSION","m":"ấn tượng","p":"danh từ","c":["n"]},{"w":"FRIENDLINESS","m":"sự thân thiện","p":"danh từ","c":["n"]},{"w":"VISITORS","m":"khách tham quan","p":"danh từ (số nhiều)","c":["n"]},{"w":"PEACEFUL","m":"yên bình","p":"tính từ","c":["adj"]},{"w":"DIFFERENT","m":"khác biệt","p":"tính từ","c":["adj"]},{"w":"NATIONAL","m":"thuộc quốc gia","p":"tính từ","c":["adj"]},{"w":"EDUCATION","m":"giáo dục","p":"danh từ","c":["n"]},{"w":"INSTRUCTION","m":"sự giảng dạy, chỉ dẫn","p":"danh từ","c":["n"]},{"w":"FRIENDSHIP","m":"tình bạn","p":"danh từ","c":["n"]},{"w":"DIFFICULTY","m":"khó khăn","p":"danh từ","c":["n"]},{"w":"ARTIST","m":"nghệ sĩ","p":"danh từ","c":["n"]},{"w":"INDEPENDENCE","m":"sự độc lập","p":"danh từ","c":["n"]},{"w":"SCIENTIST","m":"nhà khoa học","p":"danh từ","c":["n"]},{"w":"DECISION","m":"quyết định","p":"danh từ","c":["n"]},{"w":"PRODUCTIVE","m":"có năng suất","p":"tính từ","c":["adj"]},{"w":"WIDEN","m":"mở rộng","p":"động từ","c":["v"]},{"w":"IMPOLITE","m":"bất lịch sự","p":"tính từ","c":["adj"]},{"w":"YOUTH","m":"tuổi trẻ, thanh niên","p":"danh từ","c":["n"]},{"w":"DISCOVERED","m":"phát hiện ra","p":"động từ (quá khứ)","c":["v"]},{"w":"PROUD","m":"tự hào","p":"tính từ","c":["adj"]},{"w":"NATIONALITIES","m":"các quốc tịch","p":"danh từ (số nhiều)","c":["n"]},{"w":"COMPETITION","m":"cuộc thi","p":"danh từ","c":["n"]},{"w":"SOCIABLE","m":"hòa đồng, thích giao thiệp","p":"tính từ","c":["adj"]},{"w":"RELATIONSHIP","m":"mối quan hệ","p":"danh từ","c":["n"]},{"w":"EXCITED","m":"phấn khích, hào hứng","p":"tính từ","c":["adj"]},{"w":"CHILDHOOD","m":"thời thơ ấu","p":"danh từ","c":["n"]},{"w":"INVENTOR","m":"nhà phát minh","p":"danh từ","c":["n"]},{"w":"BEAUTY","m":"vẻ đẹp","p":"danh từ","c":["n"]},{"w":"ILLUSTRATION","m":"sự minh họa","p":"danh từ","c":["n"]},{"w":"ORGANIZATION","m":"tổ chức","p":"danh từ","c":["n"]},{"w":"SAFETY","m":"sự an toàn","p":"danh từ","c":["n"]},{"w":"SAFELY","m":"một cách an toàn","p":"trạng từ","c":["adv"]},{"w":"DISHONESTY","m":"sự không trung thực","p":"danh từ","c":["n"]},{"w":"COMBINATION","m":"sự kết hợp","p":"danh từ","c":["n"]},{"w":"READILY","m":"dễ dàng, sẵn sàng","p":"trạng từ","c":["adv"]},{"w":"SOCIETY","m":"xã hội","p":"danh từ","c":["n"]},{"w":"NECESSITY","m":"sự cần thiết","p":"danh từ","c":["n"]},{"w":"SHORTAGE","m":"sự thiếu hụt","p":"danh từ","c":["n"]},{"w":"MIXTURE","m":"hỗn hợp","p":"danh từ","c":["n"]},{"w":"COMMUNICATIVE","m":"cởi mở, hay giao tiếp","p":"tính từ","c":["adj"]},{"w":"BASICALLY","m":"về cơ bản","p":"trạng từ","c":["adv"]},{"w":"SCIENTISTS","m":"các nhà khoa học","p":"danh từ (số nhiều)","c":["n"]},{"w":"SCIENTIFIC","m":"thuộc khoa học","p":"tính từ","c":["adj"]},{"w":"ACTIONS","m":"hành động","p":"danh từ (số nhiều)","c":["n"]},{"w":"FORGETTABLE","m":"dễ quên","p":"tính từ","c":["adj"]},{"w":"SICKNESS","m":"bệnh tật, ốm đau","p":"danh từ","c":["n"]},{"w":"MOUNTAINOUS","m":"nhiều núi, đồi núi","p":"tính từ","c":["adj"]},{"w":"DISHONEST","m":"không trung thực","p":"tính từ","c":["adj"]},{"w":"CRIMINAL","m":"tội phạm","p":"danh từ","c":["n"]},{"w":"ENCOURAGEMENT","m":"sự khuyến khích","p":"danh từ","c":["n"]},{"w":"ARGUMENTS","m":"lập luận, tranh luận","p":"danh từ (số nhiều)","c":["n"]},{"w":"ECONOMIC","m":"thuộc kinh tế","p":"tính từ","c":["adj"]},{"w":"INCREASINGLY","m":"ngày càng","p":"trạng từ","c":["adv"]},{"w":"QUALIFIED","m":"có trình độ, đủ tiêu chuẩn","p":"tính từ","c":["adj"]},{"w":"COLLECTIONS","m":"các bộ sưu tập","p":"danh từ (số nhiều)","c":["n"]},{"w":"ENTRANCE","m":"lối vào","p":"danh từ","c":["n"]},{"w":"SURPRISINGLY","m":"đáng ngạc nhiên","p":"trạng từ","c":["adv"]},{"w":"PAST","m":"qua (walk past: đi ngang qua)","p":"giới từ","c":[]},{"w":"WRITER","m":"nhà văn","p":"danh từ","c":["n"]},{"w":"DEPTH","m":"độ sâu","p":"danh từ","c":["n"]},{"w":"LIFE","m":"cuộc sống","p":"danh từ","c":["n"]},{"w":"SERVICE","m":"dịch vụ","p":"danh từ","c":["n"]},{"w":"DAILY","m":"hàng ngày","p":"tính từ/trạng từ","c":["adj","adv"]},{"w":"CARELESSNESS","m":"sự bất cẩn","p":"danh từ","c":["n"]},{"w":"FAILURE","m":"sự thất bại","p":"danh từ","c":["n"]},{"w":"INHABITANTS","m":"cư dân","p":"danh từ (số nhiều)","c":["n"]},{"w":"ORIGINALLY","m":"ban đầu","p":"trạng từ","c":["adv"]},{"w":"UNHEALTHY","m":"không lành mạnh","p":"tính từ","c":["adj"]},{"w":"EXPLANATION","m":"lời giải thích","p":"danh từ","c":["n"]},{"w":"DISAPPEARED","m":"biến mất","p":"động từ (quá khứ)","c":["v"]},{"w":"PLEASURE","m":"niềm vui thích","p":"danh từ","c":["n"]},{"w":"UNCOMFORTABLE","m":"không thoải mái","p":"tính từ","c":["adj"]},{"w":"URBANIZED","m":"đã được đô thị hóa","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"ELECTRICITY","m":"điện","p":"danh từ","c":["n"]},{"w":"UNFORTUNATELY","m":"không may, thật không may","p":"trạng từ","c":["adv"]},{"w":"FOOLISH","m":"ngu ngốc, dại dột","p":"tính từ","c":["adj"]},{"w":"BROKEN","m":"tan vỡ, gãy","p":"tính từ (quá khứ phân từ)","c":["adj"]},{"w":"MAGICALLY","m":"một cách kỳ diệu","p":"trạng từ","c":["adv"]},{"w":"WISDOM","m":"sự khôn ngoan","p":"danh từ","c":["n"]},{"w":"WRITTEN","m":"được viết","p":"động từ/tính từ (quá khứ phân từ)","c":["adj","v"]},{"w":"NEIGHBORHOOD","m":"khu phố, hàng xóm","p":"danh từ","c":["n"]},{"w":"GREETINGS","m":"lời chào, thiệp chúc mừng","p":"danh từ (số nhiều)","c":["n"]},{"w":"DANGEROUS","m":"nguy hiểm","p":"tính từ","c":["adj"]},{"w":"BELIEFS","m":"niềm tin","p":"danh từ (số nhiều)","c":["n"]},{"w":"CROWDED","m":"đông đúc","p":"tính từ","c":["adj"]},{"w":"SOLUTION","m":"giải pháp","p":"danh từ","c":["n"]},{"w":"LOST","m":"làm mất","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"TOURIST","m":"khách du lịch","p":"danh từ","c":["n"]},{"w":"EMPLOYEES","m":"nhân viên","p":"danh từ (số nhiều)","c":["n"]},{"w":"MODERNIZED","m":"được hiện đại hóa","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"TROPICAL","m":"nhiệt đới","p":"tính từ","c":["adj"]},{"w":"FREEDOM","m":"sự tự do","p":"danh từ","c":["n"]},{"w":"ARRIVAL","m":"sự đến, sự tới nơi","p":"danh từ","c":["n"]},{"w":"BLEEDING","m":"chảy máu","p":"động từ (-ing)","c":["v"]},{"w":"FLIGHTS","m":"chuyến bay","p":"danh từ (số nhiều)","c":["n"]},{"w":"SPEECH","m":"lời nói, bài phát biểu","p":"danh từ","c":["n"]},{"w":"VOLUNTARY","m":"tự nguyện","p":"tính từ","c":["adj"]},{"w":"WORLDWIDE","m":"trên toàn thế giới","p":"trạng từ/tính từ","c":["adj","adv"]},{"w":"ELDERLY","m":"người cao tuổi","p":"tính từ/danh từ","c":["adj","n"]},{"w":"DIRTY","m":"bẩn","p":"tính từ","c":["adj"]},{"w":"HOMELESS","m":"vô gia cư","p":"tính từ","c":["adj"]},{"w":"OVERSLEPT","m":"ngủ quên","p":"động từ (quá khứ)","c":["v"]},{"w":"WEEKLY","m":"hàng tuần","p":"tính từ","c":["adj"]},{"w":"THOUGHTFUL","m":"chu đáo","p":"tính từ","c":["adj"]},{"w":"LENGTHENED","m":"được làm dài ra","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"PARTICIPANTS","m":"người tham gia","p":"danh từ (số nhiều)","c":["n"]},{"w":"COMPETITIONS","m":"các cuộc thi","p":"danh từ (số nhiều)","c":["n"]},{"w":"ABILITY","m":"khả năng","p":"danh từ","c":["n"]},{"w":"CARELESS","m":"bất cẩn","p":"tính từ","c":["adj"]},{"w":"UNPOLLUTED","m":"không bị ô nhiễm","p":"tính từ","c":["adj"]},{"w":"OFFICIAL","m":"chính thức","p":"tính từ","c":["adj"]},{"w":"SECONDARY","m":"trung học, thứ cấp","p":"tính từ","c":["adj"]},{"w":"RESIDENTS","m":"cư dân","p":"danh từ (số nhiều)","c":["n"]},{"w":"ENERGETIC","m":"năng động, đầy năng lượng","p":"tính từ","c":["adj"]},{"w":"OCEANIC","m":"thuộc đại dương","p":"tính từ","c":["adj"]},{"w":"PERSONAL","m":"cá nhân, riêng tư","p":"tính từ","c":["adj"]},{"w":"CLASSIFYING","m":"phân loại","p":"động từ (-ing)","c":["v"]},{"w":"ERUPTED","m":"phun trào","p":"động từ (quá khứ)","c":["v"]},{"w":"VOLCANO","m":"núi lửa","p":"danh từ","c":["n"]},{"w":"MAJORITY","m":"đa số","p":"danh từ","c":["n"]},{"w":"STICKY","m":"dính, dẻo (gạo nếp)","p":"tính từ","c":["adj"]},{"w":"TASTY","m":"ngon","p":"tính từ","c":["adj"]},{"w":"CONSIDERATE","m":"chu đáo, ân cần","p":"tính từ","c":["adj"]},{"w":"JOYFUL","m":"vui vẻ","p":"tính từ","c":["adj"]},{"w":"SOLAR","m":"thuộc mặt trời","p":"tính từ","c":["adj"]},{"w":"REGULARLY","m":"thường xuyên, đều đặn","p":"trạng từ","c":["adv"]},{"w":"SURFING","m":"lướt (mạng)","p":"động từ (-ing)","c":["v"]},{"w":"UNDRESSED","m":"cởi đồ","p":"động từ (quá khứ)","c":["v"]},{"w":"ENABLED","m":"giúp có thể (làm gì)","p":"động từ (quá khứ)","c":["v"]},{"w":"INVITING","m":"mời","p":"động từ (-ing)","c":["v"]},{"w":"WEIGHTLESSNESS","m":"trạng thái không trọng lượng","p":"danh từ","c":["n"]},{"w":"IMPATIENT","m":"thiếu kiên nhẫn, nóng vội","p":"tính từ","c":["adj"]},{"w":"INQUIRY","m":"sự hỏi thông tin, thư hỏi","p":"danh từ","c":["n"]},{"w":"POISONOUS","m":"độc hại","p":"tính từ","c":["adj"]},{"w":"HEALTHIER","m":"khỏe mạnh hơn","p":"tính từ (so sánh hơn)","c":["adj"]},{"w":"NONSENSE","m":"điều vô nghĩa","p":"danh từ","c":["n"]},{"w":"PROTECTION","m":"sự bảo vệ","p":"danh từ","c":["n"]},{"w":"HEATED","m":"được sưởi ấm","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"APPLIANCES","m":"thiết bị, đồ dùng","p":"danh từ (số nhiều)","c":["n"]},{"w":"INNOVATIONS","m":"sự đổi mới","p":"danh từ (số nhiều)","c":["n"]},{"w":"DEFORESTATION","m":"nạn phá rừng","p":"danh từ","c":["n"]},{"w":"UNECONOMICAL","m":"không kinh tế, tốn kém","p":"tính từ","c":["adj"]},{"w":"ENVIRONMENTALISTS","m":"các nhà môi trường học","p":"danh từ (số nhiều)","c":["n"]},{"w":"DISTINGUISHES","m":"phân biệt","p":"động từ","c":["v"]},{"w":"FEELINGS","m":"cảm xúc","p":"danh từ (số nhiều)","c":["n"]},{"w":"CARRIAGE","m":"phí vận chuyển/toa xe","p":"danh từ","c":["n"]},{"w":"VOLCANIC","m":"thuộc núi lửa","p":"tính từ","c":["adj"]},{"w":"ACQUAINTANCES","m":"người quen","p":"danh từ (số nhiều)","c":["n"]},{"w":"CONSERVATION","m":"sự bảo tồn","p":"danh từ","c":["n"]},{"w":"PREVENTION","m":"sự phòng ngừa","p":"danh từ","c":["n"]},{"w":"BEHAVIOUR","m":"hành vi, cách cư xử","p":"danh từ","c":["n"]},{"w":"HUMOROUS","m":"hài hước","p":"tính từ","c":["adj"]},{"w":"CRITICIZE","m":"chỉ trích, phê bình","p":"động từ","c":["v"]},{"w":"ENCOURAGED","m":"khuyến khích","p":"động từ (quá khứ)","c":["v"]},{"w":"WORTHLESS","m":"vô giá trị","p":"tính từ","c":["adj"]},{"w":"ADMIRATION","m":"sự ngưỡng mộ","p":"danh từ","c":["n"]},{"w":"CURLY","m":"xoăn","p":"tính từ","c":["adj"]},{"w":"MARRIED","m":"kết hôn","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"INJURIES","m":"vết thương, chấn thương","p":"danh từ (số nhiều)","c":["n"]},{"w":"DEMONSTRATION","m":"buổi trình diễn, biểu tình","p":"danh từ","c":["n"]},{"w":"APPLICATION","m":"đơn xin, đơn đăng ký","p":"danh từ","c":["n"]},{"w":"PLENTIFUL","m":"dồi dào","p":"tính từ","c":["adj"]},{"w":"INSTRUCTIONS","m":"hướng dẫn","p":"danh từ (số nhiều)","c":["n"]},{"w":"INJECTION","m":"mũi tiêm","p":"danh từ","c":["n"]},{"w":"ACCOMMODATION","m":"chỗ ở","p":"danh từ","c":["n"]},{"w":"DEPARTURE","m":"sự khởi hành","p":"danh từ","c":["n"]},{"w":"SOUTHERN","m":"phía nam","p":"tính từ","c":["adj"]},{"w":"RECOGNIZED","m":"được công nhận","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"TREATMENT","m":"sự điều trị","p":"danh từ","c":["n"]},{"w":"UNSUITABLE","m":"không phù hợp","p":"tính từ","c":["adj"]},{"w":"RELIGIOUS","m":"sùng đạo, thuộc tôn giáo","p":"tính từ","c":["adj"]},{"w":"NATIONALITY","m":"quốc tịch","p":"danh từ","c":["n"]},{"w":"HIGHEST","m":"cao nhất","p":"tính từ (so sánh nhất)","c":["adj"]},{"w":"PRONUNCIATION","m":"cách phát âm","p":"danh từ","c":["n"]},{"w":"SATISFACTORY","m":"đạt yêu cầu, thỏa đáng","p":"tính từ","c":["adj"]},{"w":"VALUELESS","m":"vô giá trị","p":"tính từ","c":["adj"]},{"w":"ECONOMICALLY","m":"một cách tiết kiệm","p":"trạng từ","c":["adv"]},{"w":"ILLEGAL","m":"bất hợp pháp","p":"tính từ","c":["adj"]},{"w":"CONTINUED","m":"tiếp tục","p":"động từ (quá khứ)","c":["v"]},{"w":"COMPARISON","m":"sự so sánh","p":"danh từ","c":["n"]},{"w":"ACCESSIBLE","m":"có thể tiếp cận được","p":"tính từ","c":["adj"]},{"w":"DISAPPOINTED","m":"thất vọng","p":"tính từ","c":["adj"]},{"w":"IMPOVERISHED","m":"trở nên nghèo khó","p":"tính từ (quá khứ phân từ)","c":["adj"]},{"w":"ABSORB","m":"hấp thụ","p":"động từ","c":["v"]},{"w":"ORPHANAGES","m":"trại trẻ mồ côi","p":"danh từ (số nhiều)","c":["n"]},{"w":"PUBLISHED","m":"được xuất bản","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"DARKNESS","m":"bóng tối","p":"danh từ","c":["n"]},{"w":"WIDTH","m":"chiều rộng","p":"danh từ","c":["n"]},{"w":"SEWING","m":"việc may vá","p":"danh từ","c":["n"]},{"w":"NOISE","m":"tiếng ồn","p":"danh từ","c":["n"]},{"w":"CURIOUS","m":"tò mò","p":"tính từ","c":["adj"]},{"w":"COMMERCIAL","m":"thương mại","p":"tính từ","c":["adj"]},{"w":"REPRESENTATIVES","m":"đại diện","p":"danh từ (số nhiều)","c":["n"]},{"w":"USELESS","m":"vô dụng","p":"tính từ","c":["adj"]},{"w":"UNNECESSARY","m":"không cần thiết","p":"tính từ","c":["adj"]},{"w":"ENLARGED","m":"được phóng to","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"SLEEPY","m":"buồn ngủ","p":"tính từ","c":["adj"]},{"w":"SATISFIED","m":"hài lòng","p":"tính từ","c":["adj"]},{"w":"ABSENT","m":"vắng mặt","p":"tính từ","c":["adj"]},{"w":"CONSEQUENTLY","m":"do đó, hậu quả là","p":"trạng từ","c":["adv"]},{"w":"SPEEDY","m":"nhanh chóng","p":"tính từ","c":["adj"]},{"w":"RESPONSIBILITY","m":"trách nhiệm","p":"danh từ","c":["n"]},{"w":"ASHAMED","m":"xấu hổ","p":"tính từ","c":["adj"]},{"w":"MONETARY","m":"thuộc tiền tệ","p":"tính từ","c":["adj"]},{"w":"WONDERFUL","m":"tuyệt vời","p":"tính từ","c":["adj"]},{"w":"ECONOMICAL","m":"tiết kiệm","p":"tính từ","c":["adj"]},{"w":"DEVELOPING","m":"đang phát triển","p":"tính từ (hiện tại phân từ)","c":["adj"]},{"w":"DEVELOPED","m":"đã phát triển","p":"tính từ (quá khứ phân từ)","c":["adj"]},{"w":"LIBRARIAN","m":"thủ thư","p":"danh từ","c":["n"]},{"w":"SYMBOLIZES","m":"tượng trưng cho","p":"động từ","c":["v"]},{"w":"ALLOWANCES","m":"sự châm chước, khoan dung","p":"danh từ (số nhiều)","c":["n"]},{"w":"NOISILY","m":"một cách ồn ào","p":"trạng từ","c":["adv"]},{"w":"APOLOGIZE","m":"xin lỗi","p":"động từ","c":["v"]},{"w":"AMAZEMENT","m":"sự kinh ngạc","p":"danh từ","c":["n"]},{"w":"RAINY","m":"có mưa","p":"tính từ","c":["adj"]},{"w":"INTELLIGENT","m":"thông minh","p":"tính từ","c":["adj"]},{"w":"CLOTHES","m":"quần áo","p":"danh từ (số nhiều)","c":["n"]},{"w":"CHEMISTRY","m":"hóa học","p":"danh từ","c":["n"]},{"w":"STRENGTHENS","m":"làm chắc khỏe","p":"động từ","c":["v"]},{"w":"ENRICH","m":"làm phong phú","p":"động từ","c":["v"]},{"w":"ASTONISHMENT","m":"sự kinh ngạc","p":"danh từ","c":["n"]},{"w":"UNRELIABLE","m":"không đáng tin cậy","p":"tính từ","c":["adj"]},{"w":"CREATURES","m":"sinh vật","p":"danh từ (số nhiều)","c":["n"]},{"w":"RESPONSES","m":"phản ứng, câu trả lời","p":"danh từ (số nhiều)","c":["n"]},{"w":"RESPIRATORY","m":"thuộc hô hấp","p":"tính từ","c":["adj"]},{"w":"CONCLUSION","m":"kết luận","p":"danh từ","c":["n"]},{"w":"USEFUL","m":"hữu ích","p":"tính từ","c":["adj"]},{"w":"LESS","m":"ít hơn","p":"tính từ/trạng từ (so sánh)","c":["adj","adv"]},{"w":"OVERWEIGHT","m":"thừa cân","p":"tính từ","c":["adj"]},{"w":"BETTER","m":"tốt hơn","p":"tính từ/trạng từ (so sánh hơn)","c":["adj","adv"]},{"w":"HUNGRY","m":"đói","p":"tính từ","c":["adj"]},{"w":"SLOWLY","m":"chậm rãi","p":"trạng từ","c":["adv"]},{"w":"THINNER","m":"gầy hơn, mỏng hơn","p":"tính từ (so sánh hơn)","c":["adj"]},{"w":"ENVIRONMENTALIST","m":"nhà môi trường học","p":"danh từ","c":["n"]},{"w":"ADVERTISEMENTS","m":"các mẩu quảng cáo","p":"danh từ (số nhiều)","c":["n"]},{"w":"MODERNIZE","m":"hiện đại hóa","p":"động từ","c":["v"]},{"w":"DESIGNER","m":"nhà thiết kế","p":"danh từ","c":["n"]},{"w":"RELIGION","m":"tôn giáo","p":"danh từ","c":["n"]},{"w":"INVENTION","m":"phát minh","p":"danh từ","c":["n"]},{"w":"SUITABLE","m":"phù hợp","p":"tính từ","c":["adj"]},{"w":"HOTTER","m":"nóng hơn","p":"tính từ (so sánh hơn)","c":["adj"]},{"w":"FRIENDS","m":"bạn bè","p":"danh từ (số nhiều)","c":["n"]},{"w":"WIDELY","m":"rộng rãi","p":"trạng từ","c":["adv"]},{"w":"ACTIVITY","m":"hoạt động","p":"danh từ","c":["n"]},{"w":"TIME-CONSUMING","m":"tốn thời gian","p":"tính từ","c":["adj"]},{"w":"DETECTIVE","m":"trinh thám, thám tử","p":"tính từ/danh từ","c":["adj","n"]},{"w":"CELEBRATIONS","m":"lễ kỷ niệm","p":"danh từ (số nhiều)","c":["n"]},{"w":"DECORATE","m":"trang trí","p":"động từ","c":["v"]},{"w":"PREPARATION","m":"sự chuẩn bị","p":"danh từ","c":["n"]},{"w":"IMAGINATION","m":"trí tưởng tượng","p":"danh từ","c":["n"]},{"w":"ENTERTAINMENT","m":"sự giải trí","p":"danh từ","c":["n"]},{"w":"MYSTERIOUS","m":"bí ẩn","p":"tính từ","c":["adj"]},{"w":"POLLUTED","m":"bị ô nhiễm","p":"tính từ","c":["adj"]},{"w":"COLLECT","m":"thu thập, sưu tầm","p":"động từ","c":["v"]},{"w":"KINDLY","m":"một cách tử tế","p":"trạng từ","c":["adv"]},{"w":"DRIPPING","m":"nhỏ giọt","p":"động từ (-ing)/tính từ","c":["adj","v"]},{"w":"REDUCING","m":"giảm bớt","p":"động từ (-ing)","c":["v"]},{"w":"WORRIED","m":"lo lắng","p":"tính từ","c":["adj"]},{"w":"EXTREMELY","m":"vô cùng, cực kỳ","p":"trạng từ","c":["adv"]},{"w":"SERIOUSLY","m":"nghiêm trọng","p":"trạng từ","c":["adv"]},{"w":"CURRENCY","m":"tiền tệ","p":"danh từ","c":["n"]},{"w":"MUSICIANS","m":"các nhạc sĩ","p":"danh từ (số nhiều)","c":["n"]},{"w":"TRADITIONAL","m":"truyền thống","p":"tính từ","c":["adj"]},{"w":"MINORITIES","m":"dân tộc/nhóm thiểu số","p":"danh từ (số nhiều)","c":["n"]},{"w":"SAILOR","m":"thủy thủ","p":"danh từ","c":["n"]},{"w":"MUSICIAN","m":"nhạc sĩ","p":"danh từ","c":["n"]},{"w":"GROCERY","m":"cửa hàng tạp hóa","p":"danh từ","c":["n"]},{"w":"PARKING","m":"việc đỗ xe","p":"danh từ","c":["n"]},{"w":"AGE","m":"tuổi","p":"danh từ","c":["n"]},{"w":"DIVIDED","m":"chia, phân chia","p":"động từ (quá khứ phân từ)","c":["v"]},{"w":"UNFRIENDLY","m":"không thân thiện","p":"tính từ","c":["adj"]},{"w":"SEPARATION","m":"sự chia ly, tách biệt","p":"danh từ","c":["n"]},{"w":"OPTIONAL","m":"tự chọn","p":"tính từ","c":["adj"]},{"w":"SUPPLYING","m":"cung cấp","p":"động từ (-ing)","c":["v"]},{"w":"POLITENESS","m":"sự lịch sự","p":"danh từ","c":["n"]},{"w":"FAVOURITE","m":"yêu thích","p":"tính từ","c":["adj"]},{"w":"INCONVENIENT","m":"bất tiện","p":"tính từ","c":["adj"]},{"w":"WEEKDAYS","m":"ngày trong tuần","p":"danh từ (số nhiều)","c":["n"]},{"w":"BEGINNERS","m":"người mới bắt đầu","p":"danh từ (số nhiều)","c":["n"]},{"w":"SAFE","m":"an toàn","p":"tính từ","c":["adj"]},{"w":"INVENTIONS","m":"các phát minh","p":"danh từ (số nhiều)","c":["n"]}];
+
+const POS_LABEL = {n:'Danh từ', v:'Động từ', adj:'Tính từ', adv:'Trạng từ'};
+const POS_CLASS = {n:'n', v:'v', adj:'adj', adv:'adv'};
+
+/* ============ STATE ============ */
+let state = {
+  count: 15,
+  queue: [],
+  index: 0,
+  score: 0,
+  correct: 0,
+  wrong: 0,
+  streak: 0,
+  bestStreak: 0,
+  wrongList: [],
+  answered: false
+};
+
+const el = id => document.getElementById(id);
+
+/* ============ INIT ============ */
+el('bank-size').textContent = WORD_BANK.length;
+try{
+  const best = localStorage.getItem('lexiconlab_best');
+  if(best) el('best-score').textContent = best;
+}catch(e){}
+
+document.querySelectorAll('#count-options .opt-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#count-options .opt-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    state.count = parseInt(btn.dataset.count,10);
+  });
+});
+
+el('btn-start').addEventListener('click', startGame);
+el('btn-next').addEventListener('click', nextQuestion);
+el('btn-play-again').addEventListener('click', ()=>{ showScreen('screen-start'); });
+el('btn-restart-menu').addEventListener('click', ()=>{ showScreen('screen-start'); });
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  el(id).classList.add('active');
+}
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function pick(arr,n){ return shuffle(arr).slice(0,n); }
+function randInt(n){ return Math.floor(Math.random()*n); }
+
+/* ============ GAME FLOW ============ */
+function startGame(){
+  const n = Math.min(state.count, WORD_BANK.length);
+  state.queue = pick(WORD_BANK, n).map(w=>({...w, qtype: pickQType(w)}));
+  state.index = 0;
+  state.score = 0;
+  state.correct = 0;
+  state.wrong = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.wrongList = [];
+  showScreen('screen-game');
+  renderQuestion();
+}
+
+function pickQType(w){
+  const types = ['meaning','word'];
+  if(w.c && w.c.length){ types.push('pos'); types.push('tf'); }
+  return types[randInt(types.length)];
+}
+
+function nextQuestion(){
+  state.index++;
+  if(state.index >= state.queue.length){
+    finishGame();
+  } else {
+    renderQuestion();
+  }
+}
+
+function renderQuestion(){
+  state.answered = false;
+  const total = state.queue.length;
+  const item = state.queue[state.index];
+
+  el('q-index').textContent = `Câu ${state.index+1}/${total}`;
+  el('q-score-mini').textContent = `${state.score} điểm`;
+  el('streak-count').textContent = state.streak;
+  el('progress-fill').style.width = `${(state.index/total)*100}%`;
+  el('btn-next').classList.remove('show');
+  const fb = el('feedback-banner');
+  fb.classList.remove('show','good','bad');
+  fb.innerHTML = '';
+
+  const qArea = el('question-area');
+  const ansArea = el('answers');
+  ansArea.className = 'answers';
+  ansArea.innerHTML = '';
+  const tag = el('qtype-tag');
+
+  if(item.qtype === 'meaning'){
+    tag.className = 'qtype-tag meaning';
+    tag.textContent = 'Nghĩa của từ';
+    qArea.innerHTML = `
+      <p class="question-word">${item.w}</p>
+      <p class="question-prompt">Từ này có nghĩa tiếng Việt là gì?</p>`;
+    const distractors = pick(WORD_BANK.filter(x=>x.w!==item.w), 3).map(x=>x.m);
+    const options = shuffle([item.m, ...distractors]);
+    renderAnswers(options, opt=>opt===item.m, item);
+
+  } else if(item.qtype === 'word'){
+    tag.className = 'qtype-tag word';
+    tag.textContent = 'Từ tiếng Anh';
+    qArea.innerHTML = `
+      <div class="question-meaning-box">${item.m}</div>
+      <p class="question-prompt">Từ tiếng Anh nào có nghĩa như trên?</p>`;
+    let pool = WORD_BANK.filter(x=>x.w!==item.w);
+    if(item.c && item.c.length){
+      const same = pool.filter(x=> x.c.some(c=>item.c.includes(c)));
+      if(same.length>=3) pool = same;
+    }
+    const distractors = pick(pool, 3).map(x=>x.w);
+    const options = shuffle([item.w, ...distractors]);
+    renderAnswers(options, opt=>opt===item.w, item);
+
+  } else if(item.qtype === 'pos'){
+    tag.className = 'qtype-tag pos';
+    tag.textContent = 'Từ loại';
+    qArea.innerHTML = `
+      <p class="question-word">${item.w}</p>
+      <p class="question-prompt">Từ này thuộc từ loại nào?</p>`;
+    const options = ['n','v','adj','adv'];
+    renderAnswers(options, opt=>item.c.includes(opt), item, k=>POS_LABEL[k]);
+
+  } else if(item.qtype === 'tf'){
+    tag.className = 'qtype-tag tf';
+    tag.textContent = 'Đúng hay sai';
+    const isTrue = Math.random() < 0.5;
+    let shownMeaning = item.m;
+    if(!isTrue){
+      const others = WORD_BANK.filter(x=>x.w!==item.w && x.m!==item.m);
+      shownMeaning = others[randInt(others.length)].m;
+    }
+    item._tfAnswer = isTrue;
+    qArea.innerHTML = `
+      <p class="question-word">${item.w}</p>
+      <div class="tf-statement">Từ <b>${item.w}</b> có nghĩa là: <b>“${shownMeaning}”</b></div>
+      <p class="question-prompt">Nhận định trên đúng hay sai?</p>`;
+    ansArea.classList.add('tf');
+    const options = [{label:'Đúng', val:true},{label:'Sai', val:false}];
+    options.forEach((o,i)=>{
+      const btn = document.createElement('button');
+      btn.className = 'ans-btn';
+      btn.innerHTML = `<span class="ans-letter">${i===0?'✓':'✕'}</span><span>${o.label}</span>`;
+      btn.addEventListener('click', ()=> handleAnswer(btn, o.val===isTrue, item, null, ansArea));
+      ansArea.appendChild(btn);
+    });
+    return;
+  }
+}
+
+function renderAnswers(options, isCorrectFn, item, labelFn){
+  const ansArea = el('answers');
+  const letters = ['A','B','C','D'];
+  options.forEach((opt,i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'ans-btn';
+    const label = labelFn ? labelFn(opt) : opt;
+    btn.innerHTML = `<span class="ans-letter">${letters[i]}</span><span>${label}</span>`;
+    btn.addEventListener('click', ()=> handleAnswer(btn, isCorrectFn(opt), item, {options, isCorrectFn, labelFn, letters}, ansArea));
+    ansArea.appendChild(btn);
+  });
+}
+
+function handleAnswer(btn, isCorrect, item, ctx, ansArea){
+  if(state.answered) return;
+  state.answered = true;
+
+  const allBtns = Array.from(ansArea.children);
+  allBtns.forEach(b=>b.disabled = true);
+
+  if(isCorrect){
+    btn.classList.add('correct');
+    state.correct++;
+    state.streak++;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+    const bonus = Math.min(state.streak-1, 5)*2;
+    state.score += 10 + bonus;
+  } else {
+    btn.classList.add('wrong');
+    state.wrong++;
+    state.streak = 0;
+    state.wrongList.push(item);
+    // highlight correct one among sibling buttons
+    if(ctx){
+      allBtns.forEach((b,i)=>{
+        const opt = ctx.options[i];
+        if(ctx.isCorrectFn(opt) && b!==btn) b.classList.add('correct');
+        else if(b!==btn) b.classList.add('dim');
+      });
+    } else {
+      allBtns.forEach(b=>{ if(b!==btn && !b.classList.contains('wrong')) b.classList.add('correct'); });
+    }
+  }
+
+  const fb = el('feedback-banner');
+  fb.classList.add('show', isCorrect ? 'good' : 'bad');
+  const check = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+  const cross = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+  if(isCorrect){
+    fb.innerHTML = `${check}<span>Chính xác! <span class="fb-meaning">${item.w} — ${item.m}</span></span>`;
+  } else {
+    fb.innerHTML = `${cross}<span>Chưa đúng. <span class="fb-meaning">${item.w} — ${item.m} (${item.p})</span></span>`;
+  }
+
+  el('q-score-mini').textContent = `${state.score} điểm`;
+  el('streak-count').textContent = state.streak;
+  el('btn-next').classList.add('show');
+  el('btn-next').textContent = (state.index+1 >= state.queue.length) ? 'Xem kết quả →' : 'Câu tiếp theo →';
+}
+
+function finishGame(){
+  const total = state.queue.length;
+  const pct = Math.round((state.correct/total)*100);
+  el('progress-fill').style.width = '100%';
+
+  el('score-ring').style.setProperty('--pct', pct);
+  el('score-pct').textContent = `${pct}%`;
+  el('rs-correct').textContent = state.correct;
+  el('rs-wrong').textContent = state.wrong;
+  el('rs-streak').textContent = state.bestStreak;
+
+  let title, sub;
+  if(pct===100){ title='Xuất sắc — điểm tuyệt đối!'; sub='Bạn đã nắm chắc toàn bộ danh sách từ trong lượt này.'; }
+  else if(pct>=80){ title='Rất tốt!'; sub='Chỉ còn vài từ cần ôn lại thêm.'; }
+  else if(pct>=50){ title='Khá ổn!'; sub='Xem lại các từ sai bên dưới rồi luyện thêm nhé.'; }
+  else{ title='Cần luyện thêm'; sub='Đừng nản — xem lại danh sách rồi thử lại lượt mới.'; }
+  el('result-title').textContent = title;
+  el('result-sub').textContent = sub;
+
+  try{
+    const best = parseInt(localStorage.getItem('lexiconlab_best')||'0',10);
+    if(state.score > best){ localStorage.setItem('lexiconlab_best', state.score); }
+  }catch(e){}
+
+  const reviewList = el('review-list');
+  reviewList.innerHTML = '';
+  if(state.wrongList.length===0){
+    reviewList.innerHTML = `<div class="review-empty">Không có từ nào sai. Tuyệt vời!</div>`;
+  } else {
+    const seen = new Set();
+    state.wrongList.forEach(item=>{
+      if(seen.has(item.w)) return;
+      seen.add(item.w);
+      const posKey = item.c && item.c[0];
+      const posCls = posKey ? POS_CLASS[posKey] : '';
+      const posLbl = posKey ? POS_LABEL[posKey] : (item.p||'');
+      const div = document.createElement('div');
+      div.className = 'review-item';
+      div.innerHTML = `
+        <div>
+          <div class="rw">${item.w}</div>
+          <div class="rm">${item.m}</div>
+        </div>
+        <span class="rp pos-chip ${posCls}">${posLbl}</span>`;
+      reviewList.appendChild(div);
+    });
+  }
+
+  showScreen('screen-result');
+}
+</script>
+</body>
+</html>
